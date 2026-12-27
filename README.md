@@ -12,6 +12,29 @@ npm install @dvt3d/maplibre-three-plugin
 yarn add @dvt3d/maplibre-three-plugin
 ```
 
+## Development and build
+
+Use Node.js 20.19+ on the 20.x release line, or Node.js 22.12+.
+Install development dependencies with `yarn install` (or `npm install`).
+
+| Command | Purpose |
+| --- | --- |
+| `yarn dev` | Watch library source files and rebuild `dist` with Vite. |
+| `yarn build` | Check types and build an unminified ESM library. |
+| `yarn build:release` | Check types and build a minified ESM library. |
+| `yarn typecheck` | Check TypeScript without generating files. |
+
+Both builds produce `dist/index.js` and bundled declarations in
+`dist/index.d.ts`. Three.js and its addon imports remain external;
+applications must provide a compatible Three.js version.
+Publishing runs the release build automatically.
+
+`yarn dev` watches the library; it does not start an examples web server.
+Serve the repository using a static HTTP server to open the existing
+`examples/*.html` pages, whose import maps reference `dist/index.js`.
+The former `build:node` and `build:iife` commands have been removed because
+they had no implementation. The package continues to publish ESM only.
+
 ## Quickly Start
 
 `maplibre-three-plugin` depends on three, please make sure three is installed before using it.

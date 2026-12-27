@@ -1,24 +1,93 @@
-import * as three from 'three';
-import { Group, PerspectiveCamera, Scene, WebGLRenderer, Light, Object3D, Vector3, DirectionalLight, HemisphereLight, Mesh } from 'three';
+import { DirectionalLight } from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { Pass } from 'three/addons/postprocessing/Pass.js';
+import { EventDispatcher } from 'three';
+import { Group } from 'three';
+import { HemisphereLight } from 'three';
+import { Light } from 'three';
+import { Matrix4 } from 'three';
+import { Mesh } from 'three';
+import { Object3D } from 'three';
+import { Object3DEventMap } from 'three';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Pass } from 'three/addons/postprocessing/Pass.js';
+import { PerspectiveCamera } from 'three';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { Scene } from 'three';
+import { Vector3 } from 'three';
+import { WebGLRenderer } from 'three';
 
 declare class CameraSync {
-    private readonly _map;
-    private _world;
-    private _camera;
-    private _translateCenter;
-    private readonly _worldSizeRatio;
+    _map: IMap;
+    _world: Group;
+    _camera: PerspectiveCamera;
+    _translateCenter: Matrix4;
+    _worldSizeRatio: number;
+    _nearZ: number | undefined;
+    _farZ: number | undefined;
+    _onMapChange: () => void;
     constructor(map: IMap, world: Group, camera: PerspectiveCamera);
-    syncCamera(): void;
+    /**
+     * @param frame The near and far planes of the frame MapLibre is drawing, from the custom layer's render call.
+     * Between frames the last ones are kept.
+     */
+    syncCamera(frame?: {
+        nearZ: number;
+        farZ: number;
+    }): void;
     dispose(): void;
 }
 
-type Listener = (a: any) => any;
-interface IMap {
-    painter: any;
+export declare class Creator {
+    /**
+     *
+     * @param center
+     * @param rotation
+     * @param scale
+     */
+    static createRTCGroup(center: number[], rotation: number[], scale: number[]): Group;
+    /**
+     *
+     * @param center
+     * @param rotation
+     * @param scale
+     */
+    static createMercatorRTCGroup(center: number[], rotation: number[], scale: number[]): Group;
+    /**
+     *
+     * @param center
+     * @param width
+     * @param height
+     * @returns {Mesh}
+     */
+    static createShadowGround(center: number[], width?: number, height?: number): Mesh;
+}
+
+/**
+ * Frame state information passed to event listeners
+ */
+declare interface IFrameState {
+    /** Current map center coordinates */
+    center: {
+        lng: number;
+        lat: number;
+    };
+    /** Three.js Scene instance */
+    scene: Scene;
+    /** Three.js PerspectiveCamera instance */
+    camera: PerspectiveCamera;
+    /** Three.js WebGLRenderer instance */
+    renderer: WebGLRenderer;
+}
+
+/**
+ * Extended Three.js Light interface with optional delegate
+ */
+declare interface ILight extends Light {
+    /** Optional delegate light source */
+    delegate?: Light;
+}
+
+declare interface IMap {
     on(type: string, listener: Listener): any;
     off(type: string, listener: Listener): any;
     getCanvas(): HTMLCanvasElement;
@@ -28,6 +97,18 @@ interface IMap {
         lng: number;
         lat: number;
     };
+    getZoom(): number;
+    getMaxZoom(): number;
+    getPitch(): number;
+    getBearing(): number;
+    getPadding(): {
+        top: number;
+        bottom: number;
+        left: number;
+        right: number;
+    };
+    getVerticalFieldOfView?(): number;
+    getCenterElevation?(): number;
     once(type: string, completed: any): void;
     flyTo(param: {
         center: any[];
@@ -38,10 +119,33 @@ interface IMap {
     }): void;
     moveLayer(id: String, beforeId?: String): void;
 }
+
+/**
+ * Event types and their payloads for MapScene events
+ */
+declare interface IMapSceneEvent {
+    /** Dispatched after resetting the renderer state */
+    postReset: {
+        frameState: IFrameState;
+    };
+    /** Dispatched before rendering the scene */
+    preRender: {
+        frameState: IFrameState;
+    };
+    /** Dispatched before resetting the renderer state */
+    preReset: {
+        frameState: IFrameState;
+    };
+    /** Dispatched after rendering the scene */
+    postRender: {
+        frameState: IFrameState;
+    };
+}
+
 /**
  * Configuration options for initializing a MapScene
  */
-interface IMapSceneOptions {
+declare interface IMapSceneOptions {
     /** Existing Three.js Scene instance (optional) */
     scene: null | Scene;
     /** Existing Three.js PerspectiveCamera instance (optional) */
@@ -66,59 +170,40 @@ interface IMapSceneOptions {
      */
     enablePostProcessing: boolean;
 }
-/**
- * Frame state information passed to event listeners
- */
-interface IFrameState {
-    /** Current map center coordinates */
-    center: {
-        lng: number;
-        lat: number;
-    };
-    /** Three.js Scene instance */
-    scene: Scene;
-    /** Three.js PerspectiveCamera instance */
-    camera: PerspectiveCamera;
-    /** Three.js WebGLRenderer instance */
-    renderer: WebGLRenderer;
-}
-/**
- * Extended Three.js Light interface with optional delegate
- */
-interface ILight extends Light {
-    /** Optional delegate light source */
-    delegate?: Light;
-}
+
 /**
  * Extended Three.js Object3D interface with optional delegate and size
  */
-interface IObject3D {
+declare interface IObject3D {
     /** Optional delegate object */
     delegate: Object3D;
     /** Optional size vector */
     size?: Vector3;
 }
-declare class MapScene {
-    private readonly _map;
-    private _options;
-    private readonly _canvas;
-    private readonly _scene;
-    private readonly _camera;
-    private readonly _renderer;
-    private readonly _lights;
-    private readonly _world;
-    private readonly _composer;
-    private readonly _renderPass;
-    private readonly _outputPass;
-    private readonly _cameraSync;
-    private _event;
+
+declare type Listener = (a: any) => any;
+
+export declare class MapScene {
+    _map: IMap;
+    _options: IMapSceneOptions;
+    _canvas: HTMLCanvasElement;
+    _scene: Scene;
+    _camera: PerspectiveCamera;
+    _renderer: WebGLRenderer;
+    _lights: Group;
+    _world: Group;
+    _composer: EffectComposer | undefined;
+    _renderPass: RenderPass | undefined;
+    _outputPass: OutputPass | undefined;
+    _cameraSync: CameraSync;
+    _event: EventDispatcher<IMapSceneEvent>;
     constructor(map: IMap, options?: Partial<IMapSceneOptions>);
     get map(): IMap;
     get canvas(): HTMLCanvasElement;
     get camera(): PerspectiveCamera;
     get scene(): Scene;
-    get lights(): Group<three.Object3DEventMap>;
-    get world(): Group<three.Object3DEventMap>;
+    get lights(): Group< Object3DEventMap>;
+    get world(): Group< Object3DEventMap>;
     get renderer(): WebGLRenderer;
     get cameraSync(): CameraSync;
     get composer(): EffectComposer | undefined;
@@ -126,44 +211,37 @@ declare class MapScene {
     get outputPass(): OutputPass | undefined;
     _onMapRender(): void;
     _onResize(): void;
+    render(): this;
     /**
-     *
-     * @returns {MapScene}
-     */
-    render(): MapScene;
-    /**
-     *
      * @param light
      * @returns {MapScene}
      */
-    addLight(light: ILight): MapScene;
+    addLight(light: ILight): this;
     /**
-     *
      * @param light
+     * @returns {MapScene}
      */
     removeLight(light: ILight): this;
     /**
-     *
      * @param object
+     * @returns {MapScene}
      */
     addSceneObject(object: Object3D): this;
     /**
-     *
      * @param object
+     * @returns {MapScene}
      */
     removeSceneObject(object: Object3D): this;
     /**
-     *
      * @param object
      * @returns {MapScene}
      */
-    addObject(object: IObject3D | Object3D): MapScene;
+    addObject(object: IObject3D | Object3D): this;
     /**
-     *
      * @param object
      * @returns {MapScene}
      */
-    removeObject(object: IObject3D | Object3D): MapScene;
+    removeObject(object: IObject3D | Object3D): this;
     /**
      *
      * @returns {{position: *[], heading: *, pitch}}
@@ -188,7 +266,7 @@ declare class MapScene {
         };
         size?: any;
         delegate?: any;
-    }, duration?: number, completed?: () => void): MapScene;
+    }, duration?: number, completed?: () => void): this;
     /**
      *
      * @param target
@@ -203,17 +281,17 @@ declare class MapScene {
         };
         size?: any;
         delegate?: any;
-    }, completed?: () => void): MapScene;
+    }, completed?: () => void): this;
     /**
      *
      * @returns {MapScene}
      */
-    flyToPosition(position: number[], hpr?: number[], completed?: () => void, duration?: number): MapScene;
+    flyToPosition(position: number[], hpr?: number[], completed?: () => void, duration?: number): this;
     /**
      *
      * @returns {MapScene}
      */
-    zoomToPosition(position: any, hpr?: number[], completed?: () => void): MapScene;
+    zoomToPosition(position: any, hpr?: number[], completed?: () => void): this;
     /**
      *
      * @param type
@@ -222,34 +300,34 @@ declare class MapScene {
      */
     on(type: string, callback: (event: {
         frameState: IFrameState;
-    }) => void): MapScene;
+    }) => void): this;
     /**
      *
      * @param type
      * @param callback
      * @returns {MapScene}
      */
-    off(type: string, callback: () => void): MapScene;
+    off(type: string, callback: () => void): this;
     /**
      *
      * @param beforeId
      * @returns {MapScene}
      */
-    layerBeforeTo(beforeId?: String): MapScene;
+    layerBeforeTo(beforeId?: String): this;
     /**
      * @param pass
      * @returns {MapScene}
      */
-    addPass(pass: Pass): MapScene;
+    addPass(pass: Pass): this;
     /**
      *
      * @param pass
      * @returns {MapScene}
      */
-    removePass(pass: Pass): MapScene;
+    removePass(pass: Pass): this;
 }
 
-declare class SceneTransform {
+export declare class SceneTransform {
     /**
      *
      * @returns {number}
@@ -281,7 +359,7 @@ declare class SceneTransform {
     }): number[];
 }
 
-interface ShadowOptions {
+declare interface ShadowOptions {
     /** Blur radius for shadow edges */
     radius: number;
     /** Width and height of the shadow map */
@@ -295,16 +373,17 @@ interface ShadowOptions {
     /** Far clipping plane of the shadow camera */
     far: number;
 }
+
 /**
  *
  */
-declare class Sun {
-    private readonly _delegate;
-    private readonly _sunLight;
-    private readonly _hemiLight;
-    private _currentTime;
+export declare class Sun {
+    _delegate: Group;
+    _sunLight: DirectionalLight;
+    _hemiLight: HemisphereLight;
+    _currentTime: string | number | Date;
     constructor();
-    get delegate(): Group<three.Object3DEventMap>;
+    get delegate(): Group< Object3DEventMap>;
     set castShadow(castShadow: boolean);
     get castShadow(): boolean;
     set currentTime(currentTime: string | number | Date);
@@ -324,33 +403,4 @@ declare class Sun {
     update(frameState: IFrameState): void;
 }
 
-/**
- * @Author: Caven Chen
- */
-
-declare class Creator {
-    /**
-     *
-     * @param center
-     * @param rotation
-     * @param scale
-     */
-    static createRTCGroup(center: number[], rotation: number[], scale: number[]): Group;
-    /**
-     *
-     * @param center
-     * @param rotation
-     * @param scale
-     */
-    static createMercatorRTCGroup(center: number[], rotation: number[], scale: number[]): Group;
-    /**
-     *
-     * @param center
-     * @param width
-     * @param height
-     * @returns {Mesh}
-     */
-    static createShadowGround(center: number[], width?: number, height?: number): Mesh;
-}
-
-export { Creator, MapScene, SceneTransform, Sun };
+export { }
