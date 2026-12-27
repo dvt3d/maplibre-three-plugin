@@ -1,25 +1,8 @@
 import { Group, DirectionalLight, HemisphereLight, Color } from 'three'
 import SunCalc from '../utils/SunCalc'
-import type { IFrameState } from '../scene/MapScene'
+import type { IFrameState, ShadowOptions } from '../../types'
 
-interface ShadowOptions {
-  /** Blur radius for shadow edges */
-  radius: number
-  /** Width and height of the shadow map */
-  mapSize: [number, number]
-  /** Top and right boundaries of the shadow camera frustum */
-  topRight: number
-  /** Bottom and left boundaries of the shadow camera frustum */
-  bottomLeft: number
-  /** Near clipping plane of the shadow camera */
-  near: number
-  /** Far clipping plane of the shadow camera */
-  far: number
-}
-
-/**
- *
- */
+/** Combines directional sunlight and ambient sky lighting for the map center. */
 class Sun {
   _delegate: Group
   _sunLight: DirectionalLight
@@ -71,11 +54,7 @@ class Sun {
     return this._hemiLight
   }
 
-  /**
-   *
-   * @param shadow
-   * @returns {Sun}
-   */
+  /** Configure the directional light shadow map and camera bounds. */
   setShadow(shadow: Partial<ShadowOptions> = {}): Sun {
     this._sunLight.shadow.radius = shadow.radius || 2
     this._sunLight.shadow.mapSize.width = shadow.mapSize
@@ -94,10 +73,7 @@ class Sun {
     return this
   }
 
-  /**
-   *
-   * @param frameState
-   */
+  /** Update light direction and intensity for the current date and map center. */
   update(frameState: IFrameState): void {
     const WORLD_SIZE = 512 * 2000
     const date = new Date(this._currentTime || new Date().getTime())

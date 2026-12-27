@@ -5,6 +5,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     dts({
       tsconfigPath: './tsconfig.json',
+      copyDtsFiles: true,
       bundleTypes: { extractorConfig: { newlineKind: 'lf' } },
     }),
   ],

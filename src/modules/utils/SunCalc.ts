@@ -4,6 +4,14 @@
  https://github.com/mourner/suncalc
 */
 
+import type {
+  ISunCalc,
+  MoonCoordsResult,
+  IMoonPosition,
+  IMoonIllumination,
+  IMoonTimes,
+} from '../../types'
+
 const PI = Math.PI
 const sin = Math.sin
 const cos = Math.cos
@@ -147,7 +155,7 @@ function eclipticLongitude(M: number): number {
  * @param {number} d - Days since J2000
  * @returns {{dec: number, ra: number}} Sun coordinates with declination and right ascension in radians
  */
-function sunCoords(d: number): { dec: number, ra: number } {
+function sunCoords(d: number): { dec: number; ra: number } {
   const M = solarMeanAnomaly(d)
   const L = eclipticLongitude(M)
 
@@ -157,68 +165,15 @@ function sunCoords(d: number): { dec: number, ra: number } {
   }
 }
 
-/**
- * Interface defining SunCalc methods
- */
-interface ISunCalc {
-  /**
-   * Calculates sun position for a given date and latitude/longitude
-   * @param {Date} date - The date to calculate sun position for
-   * @param {number} lat - Latitude in degrees
-   * @param {number} lng - Longitude in degrees
-   * @returns {{azimuth: number, altitude: number}} Sun position with azimuth and altitude in radians
-   */
-  getPosition: (date: Date, lat: number, lng: number) => { azimuth: number, altitude: number }
-  /**
-   * Sun times configuration
-   */
-  times: Array<[number, string, string]>
-  /**
-   * Adds a custom time to the times config
-   * @param {number} angle - The angle for the custom time
-   * @param {string} riseName - Name for the rise time
-   * @param {string} setName - Name for the set time
-   */
-  addTime: (angle: number, riseName: string, setName: string) => void
-  /**
-   * Calculates sun times for a given date, latitude/longitude, and observer height
-   * @param {Date} date - The date to calculate sun times for
-   * @param {number} lat - Latitude in degrees
-   * @param {number} lng - Longitude in degrees
-   * @param {number} height - Observer height in meters (default: 0)
-   * @returns {Record<string, Date>} Object with sun times
-   */
-  getTimes: (date: Date, lat: number, lng: number, height: number) => Record<string, Date>
-  /**
-   * Calculates moon position for a given date and latitude/longitude
-   * @param {Date} date - The date to calculate moon position for
-   * @param {number} lat - Latitude in degrees
-   * @param {number} lng - Longitude in degrees
-   * @returns {IMoonPosition} Moon position information
-   */
-  getMoonPosition: (date: Date, lat: number, lng: number) => IMoonPosition
-  /**
-   * Calculates moon illumination parameters
-   * @param {Date} date - The date to calculate moon illumination for
-   * @returns {IMoonIllumination} Moon illumination information
-   */
-  getMoonIllumination: (date: Date) => IMoonIllumination
-  /**
-   * Calculates moon rise/set times
-   * @param {Date} date - The date to calculate moon times for
-   * @param {number} lat - Latitude in degrees
-   * @param {number} lng - Longitude in degrees
-   * @param {boolean} inUTC - Whether to use UTC time (default: false)
-   * @returns {IMoonTimes} Moon times information
-   */
-  getMoonTimes: (date: Date, lat: number, lng: number, inUTC: boolean) => IMoonTimes
-}
-
 const SunCalc: ISunCalc = {} as ISunCalc
 
 // calculates sun position for a given date and latitude/longitude
 
-SunCalc.getPosition = function (date: Date, lat: number, lng: number): { azimuth: number, altitude: number } {
+SunCalc.getPosition = function (
+  date: Date,
+  lat: number,
+  lng: number
+): { azimuth: number; altitude: number } {
   const lw = rad * -lng
   const phi = rad * lat
   const d = toDays(date)
@@ -243,7 +198,11 @@ const times = (SunCalc.times = [
 
 // adds a custom time to the times config
 
-SunCalc.addTime = function (angle: number, riseName: string, setName: string): void {
+SunCalc.addTime = function (
+  angle: number,
+  riseName: string,
+  setName: string
+): void {
   times.push([angle, riseName, setName])
 }
 
@@ -315,7 +274,15 @@ function observerAngle(height: number): number {
  * @param {number} L - Ecliptic longitude in radians
  * @returns {number} Set time in Julian date
  */
-function getSetJ(h: number, lw: number, phi: number, dec: number, n: number, M: number, L: number): number {
+function getSetJ(
+  h: number,
+  lw: number,
+  phi: number,
+  dec: number,
+  n: number,
+  M: number,
+  L: number
+): number {
   const w = hourAngle(h, phi, dec)
   const a = approxTransit(w, lw, n)
   return solarTransitJ(a, M, L)
@@ -324,7 +291,12 @@ function getSetJ(h: number, lw: number, phi: number, dec: number, n: number, M: 
 // calculates sun times for a given date, latitude/longitude, and, optionally,
 // the observer height (in meters) relative to the horizon
 
-SunCalc.getTimes = function (date: Date, lat: number, lng: number, height: number = 0): Record<string, Date> {
+SunCalc.getTimes = function (
+  date: Date,
+  lat: number,
+  lng: number,
+  height: number = 0
+): Record<string, Date> {
   const lw = rad * -lng
   const phi = rad * lat
   const dh = observerAngle(height)
@@ -363,18 +335,6 @@ SunCalc.getTimes = function (date: Date, lat: number, lng: number, height: numbe
 
 // moon calculations, based on http://aa.quae.nl/en/reken/hemelpositie.html formulas
 /**
- * Interface for moon coordinates result
- */
-interface MoonCoordsResult {
-  /** Right ascension in radians */
-  ra: number
-  /** Declination in radians */
-  dec: number
-  /** Distance to the moon in km */
-  dist: number
-}
-
-/**
  * Calculates moon coordinates
  * @param {number} d - Days since J2000
  * @returns {MoonCoordsResult} Moon coordinates and distance
@@ -396,21 +356,11 @@ function moonCoords(d: number): MoonCoordsResult {
   }
 }
 
-/**
- * Interface for moon position result
- */
-interface IMoonPosition {
-  /** Azimuth in radians */
-  azimuth: number
-  /** Altitude in radians */
-  altitude: number
-  /** Distance to the moon in km */
-  distance: number
-  /** Parallactic angle in radians */
-  parallacticAngle: number
-}
-
-SunCalc.getMoonPosition = function (date: Date, lat: number, lng: number): IMoonPosition {
+SunCalc.getMoonPosition = function (
+  date: Date,
+  lat: number,
+  lng: number
+): IMoonPosition {
   const lw = rad * -lng
   const phi = rad * lat
   const d = toDays(date)
@@ -430,18 +380,6 @@ SunCalc.getMoonPosition = function (date: Date, lat: number, lng: number): IMoon
   }
 }
 
-/**
- * Interface for moon illumination result
- */
-interface IMoonIllumination {
-  /** Illumination fraction (0-1) */
-  fraction: number
-  /** Moon phase (0-1) */
-  phase: number
-  /** Phase angle in radians */
-  angle: number
-}
-
 // calculations for illumination parameters of the moon,
 // based on http://idlastro.gsfc.nasa.gov/ftp/pro/astro/mphase.pro formulas and
 // Chapter 48 of "Astronomical Algorithms" 2nd edition by Jean Meeus (Willmann-Bell, Richmond) 1998.
@@ -452,12 +390,12 @@ SunCalc.getMoonIllumination = function (date: Date): IMoonIllumination {
   const m = moonCoords(d)
   const sdist = 149598000 // distance from Earth to Sun in km
   const phi = acos(
-    sin(s.dec) * sin(m.dec) + cos(s.dec) * cos(m.dec) * cos(s.ra - m.ra),
+    sin(s.dec) * sin(m.dec) + cos(s.dec) * cos(m.dec) * cos(s.ra - m.ra)
   )
   const inc = atan(sdist * sin(phi), m.dist - sdist * cos(phi))
   const angle = atan(
     cos(s.dec) * sin(s.ra - m.ra),
-    sin(s.dec) * cos(m.dec) - cos(s.dec) * sin(m.dec) * cos(s.ra - m.ra),
+    sin(s.dec) * cos(m.dec) - cos(s.dec) * sin(m.dec) * cos(s.ra - m.ra)
   )
 
   return {
@@ -478,24 +416,14 @@ function hoursLater(date: Date, h: number): Date {
 }
 
 // calculations for moon rise/set times are based on http://www.stargazing.net/kepler/moonrise.html article
-/**
- * Interface for moon times result
- */
-interface IMoonTimes {
-  /** Moon rise time */
-  rise: Date
-  /** Moon set time */
-  set: Date
-  /** Whether the moon is always up */
-  alwaysUp?: boolean
-  /** Whether the moon is always down */
-  alwaysDown?: boolean
-}
-
-SunCalc.getMoonTimes = function (date: Date, lat: number, lng: number, inUTC: boolean = false): IMoonTimes {
+SunCalc.getMoonTimes = function (
+  date: Date,
+  lat: number,
+  lng: number,
+  inUTC: boolean = false
+): IMoonTimes {
   const t = new Date(date)
-  if (inUTC)
-    t.setUTCHours(0, 0, 0, 0)
+  if (inUTC) t.setUTCHours(0, 0, 0, 0)
   else t.setHours(0, 0, 0, 0)
 
   const hc = 0.133 * rad
@@ -530,39 +458,30 @@ SunCalc.getMoonTimes = function (date: Date, lat: number, lng: number, inUTC: bo
       dx = Math.sqrt(d) / (Math.abs(a) * 2)
       x1 = xe - dx
       x2 = xe + dx
-      if (Math.abs(x1) <= 1)
-        roots++
-      if (Math.abs(x2) <= 1)
-        roots++
-      if (x1 < -1)
-        x1 = x2
+      if (Math.abs(x1) <= 1) roots++
+      if (Math.abs(x2) <= 1) roots++
+      if (x1 < -1) x1 = x2
     }
 
     if (roots === 1) {
-      if (h0 < 0)
-        rise = i + x1
+      if (h0 < 0) rise = i + x1
       else set = i + x1
-    }
-    else if (roots === 2) {
+    } else if (roots === 2) {
       rise = i + (ye < 0 ? x2 : x1)
       set = i + (ye < 0 ? x1 : x2)
     }
 
-    if (rise && set)
-      break
+    if (rise && set) break
 
     h0 = h2
   }
 
   const result: IMoonTimes = {} as IMoonTimes
 
-  if (rise)
-    result.rise = hoursLater(t, rise)
-  if (set)
-    result.set = hoursLater(t, set)
+  if (rise) result.rise = hoursLater(t, rise)
+  if (set) result.set = hoursLater(t, set)
 
-  if (!rise && !set)
-    result[ye > 0 ? 'alwaysUp' : 'alwaysDown'] = true
+  if (!rise && !set) result[ye > 0 ? 'alwaysUp' : 'alwaysDown'] = true
 
   return result
 }

@@ -1,6 +1,8 @@
 import * as THREE from 'three'
 import * as MTP from '@dvt3d/maplibre-three-plugin'
-import { SparkRenderer, SplatMesh } from '@sparkjsdev/spark'
+import { SplatMesh } from '@sparkjsdev/spark'
+import { MapSparkRenderer } from './src/modules/renderer/index.js'
+
 const map = window.map
 map.setMaxZoom(30)
 const mapScene = new MTP.MapScene(map)
@@ -10,8 +12,8 @@ const rtc = MTP.Creator.createMercatorRTCGroup(
   [-Math.PI / 2, Math.PI / 2]
 )
 mapScene.addObject(rtc)
-const sparkRenderer = new SparkRenderer({ renderer: mapScene.renderer })
-mapScene.addSceneObject(sparkRenderer)
+const spark = new MapSparkRenderer(mapScene, { anchor: rtc })
+mapScene.addSceneObject(spark)
 const splatMesh = new SplatMesh({
   url: 'http://localhost:8080/ggy.sog',
 })

@@ -1,5 +1,5 @@
 import * as MTP from '@dvt3d/maplibre-three-plugin'
-import { HeatMap } from './src/index.js'
+import HeatMap from './src/modules/heat-map/HeatMap.js'
 
 const map = window.map
 const mapScene = new MTP.MapScene(map)
@@ -24,6 +24,7 @@ map.getContainer().appendChild(heatMapContainer)
 
 let heatMap = new HeatMap(heatMapContainer, {
   h337: window.h337,
+  maxHeight: 350, // meters
 })
 
 heatMap.setPoints(generatePoints(1000))

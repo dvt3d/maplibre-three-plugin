@@ -5,12 +5,7 @@ import { Group, Mesh, PlaneGeometry, ShadowMaterial } from 'three'
 import SceneTransform from '../transform/SceneTransform'
 
 class Creator {
-  /**
-   *
-   * @param center
-   * @param rotation
-   * @param scale
-   */
+  /** Anchor a local model at a geographic position with latitude-dependent scaling. */
   static createRTCGroup(
     center: number[],
     rotation: number[],
@@ -38,12 +33,7 @@ class Creator {
     return group
   }
 
-  /**
-   *
-   * @param center
-   * @param rotation
-   * @param scale
-   */
+  /** Use equatorial scale horizontally and local meter scale vertically by default. */
   static createMercatorRTCGroup(
     center: number[],
     rotation: number[],
@@ -72,13 +62,7 @@ class Creator {
     return group
   }
 
-  /**
-   *
-   * @param center
-   * @param width
-   * @param height
-   * @returns {Mesh}
-   */
+  /** Create a shadow receiver centered at the supplied geographic position. */
   static createShadowGround(
     center: number[],
     width?: number,

@@ -4,12 +4,13 @@
 import { DEG2RAD, TILE_SIZE, WORLD_SIZE } from '../constants'
 import Util from '../utils/Util'
 import { type Group, Matrix4, type PerspectiveCamera } from 'three'
-import type { IMap } from '../scene/MapScene'
+import type { IClippingPlanes, IMap } from '../../types'
 
 const projectionMatrix = new Matrix4()
 const cameraTranslateZ = new Matrix4()
 const MAX_VALID_LATITUDE = 85.051129
 
+/** Aligns a Three.js perspective camera and world group with a Mercator map. */
 class CameraSync {
   _map: IMap
   _world: Group
@@ -36,10 +37,10 @@ class CameraSync {
   }
 
   /**
-   * @param frame The near and far planes of the frame MapLibre is drawing, from the custom layer's render call.
-   * Between frames the last ones are kept.
+   * Reuse the last clipping planes during move and resize events.
+   * ThreeLayer resolves the clipping planes for each MapLibre render pass.
    */
-  syncCamera(frame?: { nearZ: number; farZ: number }): void {
+  syncCamera(frame?: IClippingPlanes): void {
     const transform = Util.getCameraState(this._map)
     const pitchInRadians = transform.pitch * DEG2RAD
     const bearingInRadians = transform.bearing * DEG2RAD
@@ -53,23 +54,24 @@ class CameraSync {
       this._farZ = frame.farZ
     }
 
-    // set camera projection matrix
+    // Match the map depth range so both renderers can share the depth buffer.
     // @ts-ignore
     projectionMatrix.elements = Util.makePerspectiveMatrix(
       fovInRadians,
       this._camera.aspect,
       this._nearZ ?? transform.height / 50,
-      // before the first frame, a far plane well beyond the map center
+      // Use a distant fallback until the map supplies its clipping planes.
       this._farZ ?? transform.cameraToCenterDistance * 100
     )
     this._camera.projectionMatrix = projectionMatrix
 
+    // Convert CSS pixel padding to an off-axis projection. Screen Y points down.
     this._camera.projectionMatrix.elements[8] =
       (-centerOffset.x * 2) / transform.width
     this._camera.projectionMatrix.elements[9] =
       (centerOffset.y * 2) / transform.height
 
-    //set camera world Matrix
+    // Orbit the map center by pitch and bearing at a fixed distance in pixels.
     cameraTranslateZ.makeTranslation(0, 0, transform.cameraToCenterDistance)
 
     const cameraWorldMatrix = new Matrix4()
@@ -84,7 +86,7 @@ class CameraSync {
 
     this._camera.matrixWorld.copy(cameraWorldMatrix)
 
-    // Handle scaling and translation of objects in the map in the world's matrix transform, not the camera
+    // Convert the fixed plugin world size to map pixels at the current zoom.
     const zoomPow = transform.scale * this._worldSizeRatio
     const scale = new Matrix4().makeScale(zoomPow, zoomPow, zoomPow)
     const center = transform.center
@@ -92,6 +94,7 @@ class CameraSync {
     const x = Util.mercatorXFromLng(center.lng) * transform.worldSize
     const y = Util.mercatorYFromLat(lat) * transform.worldSize
 
+    // Rotate the plugin axes into map space, then place the map center at the origin.
     const translateMap = new Matrix4().makeTranslation(-x, y, 0)
     const rotateMap = new Matrix4().makeRotationZ(Math.PI)
     this._world.matrix = new Matrix4()

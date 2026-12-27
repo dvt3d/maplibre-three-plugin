@@ -1,30 +1,8 @@
 import { DEG2RAD, EARTH_CIRCUMFERENCE, TILE_SIZE } from '../constants'
-import type { IMap } from '../scene/MapScene'
+import type { ICameraState, IMap } from '../../types'
 
 // MapLibre's default vertical field of view, for versions without getVerticalFieldOfView
 const DEFAULT_FOV = 36.86989764584402
-
-/**
- * The map's camera, read through MapLibre's public API
- */
-export interface ICameraState {
-  center: { lng: number; lat: number }
-  zoom: number
-  maxZoom: number
-  pitch: number
-  bearing: number
-  /** Vertical field of view in degrees */
-  fov: number
-  width: number
-  height: number
-  /** Offset of the padded center from the canvas center, in pixels */
-  centerOffset: { x: number; y: number }
-  cameraToCenterDistance: number
-  tileSize: number
-  worldSize: number
-  scale: number
-  elevation: number
-}
 
 class Util {
   /**
@@ -34,6 +12,7 @@ class Util {
    */
   static getCameraState(map: IMap): ICameraState {
     const canvas = map.getCanvas()
+    // Map padding and camera distance use CSS pixels regardless of device pixel ratio.
     const width = canvas.clientWidth
     const height = canvas.clientHeight
     const fov = map.getVerticalFieldOfView?.() ?? DEFAULT_FOV
@@ -61,25 +40,12 @@ class Util {
     }
   }
 
-  /**
-   *
-   * @param n
-   * @param min
-   * @param max
-   * @returns {number}
-   */
+  /** Limit a value to the inclusive range. */
   static clamp(n: number, min: number, max: number): number {
     return Math.min(max, Math.max(min, n))
   }
 
-  /**
-   *
-   * @param fovy
-   * @param aspect
-   * @param near
-   * @param far
-   * @returns {number[]}
-   */
+  /** Build a column-major WebGL perspective matrix using a vertical FOV in radians. */
   static makePerspectiveMatrix(
     fovy: number,
     aspect: number,
@@ -108,20 +74,12 @@ class Util {
     ]
   }
 
-  /**
-   *
-   * @param lng
-   * @returns {number}
-   */
+  /** Convert longitude in degrees to normalized Mercator X. */
   static mercatorXFromLng(lng: number): number {
     return (180 + lng) / 360
   }
 
-  /**
-   *
-   * @param lat
-   * @returns {number}
-   */
+  /** Convert latitude in degrees to normalized Mercator Y, increasing southward. */
   static mercatorYFromLat(lat: number): number {
     return (
       (180 -
@@ -131,13 +89,7 @@ class Util {
     )
   }
 
-  /**
-   *
-   * @param transform
-   * @param center
-   * @param boundingSize
-   * @returns {{center: (number|*)[], cameraHeight: number, zoom: number}}
-   */
+  /** Estimate a zoom level that fits the largest dimension of the target. */
   static getViewInfo(
     transform: {
       fov: number
@@ -179,14 +131,7 @@ class Util {
     }
   }
 
-  /**
-   *
-   * @param transform
-   * @param zoom
-   * @param lat
-   * @param pitch
-   * @returns {number}
-   */
+  /** Estimate vertical camera height in meters at the specified zoom. */
   static getHeightByZoom(
     transform: { cameraToCenterDistance: number; tileSize: number },
     zoom: number,
@@ -202,14 +147,7 @@ class Util {
     return (pixelAltitude * metersInWorldAtLat) / worldSize
   }
 
-  /**
-   *
-   * @param transform
-   * @param height
-   * @param lat
-   * @param pitch
-   * @returns {number}
-   */
+  /** Estimate the nearest integer zoom for a camera height in meters. */
   static getZoomByHeight(
     transform: { cameraToCenterDistance: number; tileSize: number },
     height: number,

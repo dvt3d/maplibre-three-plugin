@@ -16,6 +16,7 @@ import { Scene } from 'three';
 import { Vector3 } from 'three';
 import { WebGLRenderer } from 'three';
 
+/** Aligns a Three.js perspective camera and world group with a Mercator map. */
 declare class CameraSync {
     _map: IMap;
     _world: Group;
@@ -27,39 +28,26 @@ declare class CameraSync {
     _onMapChange: () => void;
     constructor(map: IMap, world: Group, camera: PerspectiveCamera);
     /**
-     * @param frame The near and far planes of the frame MapLibre is drawing, from the custom layer's render call.
-     * Between frames the last ones are kept.
+     * Reuse the last clipping planes during move and resize events.
+     * ThreeLayer resolves the clipping planes for each MapLibre render pass.
      */
-    syncCamera(frame?: {
-        nearZ: number;
-        farZ: number;
-    }): void;
+    syncCamera(frame?: IClippingPlanes): void;
     dispose(): void;
 }
 
 export declare class Creator {
-    /**
-     *
-     * @param center
-     * @param rotation
-     * @param scale
-     */
+    /** Anchor a local model at a geographic position with latitude-dependent scaling. */
     static createRTCGroup(center: number[], rotation: number[], scale: number[]): Group;
-    /**
-     *
-     * @param center
-     * @param rotation
-     * @param scale
-     */
+    /** Use equatorial scale horizontally and local meter scale vertically by default. */
     static createMercatorRTCGroup(center: number[], rotation: number[], scale: number[]): Group;
-    /**
-     *
-     * @param center
-     * @param width
-     * @param height
-     * @returns {Mesh}
-     */
+    /** Create a shadow receiver centered at the supplied geographic position. */
     static createShadowGround(center: number[], width?: number, height?: number): Mesh;
+}
+
+/** Distances to the clipping planes for one MapLibre render pass. */
+declare interface IClippingPlanes {
+    nearZ: number
+    farZ: number
 }
 
 /**
@@ -67,16 +55,13 @@ export declare class Creator {
  */
 declare interface IFrameState {
     /** Current map center coordinates */
-    center: {
-        lng: number;
-        lat: number;
-    };
+    center: { lng: number; lat: number }
     /** Three.js Scene instance */
-    scene: Scene;
+    scene: Scene
     /** Three.js PerspectiveCamera instance */
-    camera: PerspectiveCamera;
+    camera: PerspectiveCamera
     /** Three.js WebGLRenderer instance */
-    renderer: WebGLRenderer;
+    renderer: WebGLRenderer
 }
 
 /**
@@ -84,40 +69,32 @@ declare interface IFrameState {
  */
 declare interface ILight extends Light {
     /** Optional delegate light source */
-    delegate?: Light;
+    delegate?: Light
 }
 
 declare interface IMap {
-    on(type: string, listener: Listener): any;
-    off(type: string, listener: Listener): any;
-    getCanvas(): HTMLCanvasElement;
-    getLayer(id: string): any;
-    addLayer(options: any): any;
-    getCenter(): {
-        lng: number;
-        lat: number;
-    };
-    getZoom(): number;
-    getMaxZoom(): number;
-    getPitch(): number;
-    getBearing(): number;
-    getPadding(): {
-        top: number;
-        bottom: number;
-        left: number;
-        right: number;
-    };
-    getVerticalFieldOfView?(): number;
-    getCenterElevation?(): number;
-    once(type: string, completed: any): void;
+    on(type: string, listener: Listener): any
+    off(type: string, listener: Listener): any
+    getCanvas(): HTMLCanvasElement
+    getLayer(id: string): any
+    addLayer(options: any): any
+    getCenter(): { lng: number; lat: number }
+    getZoom(): number
+    getMaxZoom(): number
+    getPitch(): number
+    getBearing(): number
+    getPadding(): { top: number; bottom: number; left: number; right: number }
+    getVerticalFieldOfView?(): number
+    getCenterElevation?(): number
+    once(type: string, completed: any): void
     flyTo(param: {
-        center: any[];
-        zoom: number;
-        bearing: number;
-        pitch: number;
-        duration: number;
-    }): void;
-    moveLayer(id: String, beforeId?: String): void;
+        center: any[]
+        zoom: number
+        bearing: number
+        pitch: number
+        duration: number
+    }): void
+    moveLayer(id: String, beforeId?: String): void
 }
 
 /**
@@ -125,21 +102,13 @@ declare interface IMap {
  */
 declare interface IMapSceneEvent {
     /** Dispatched after resetting the renderer state */
-    postReset: {
-        frameState: IFrameState;
-    };
+    postReset: { frameState: IFrameState }
     /** Dispatched before rendering the scene */
-    preRender: {
-        frameState: IFrameState;
-    };
+    preRender: { frameState: IFrameState }
     /** Dispatched before resetting the renderer state */
-    preReset: {
-        frameState: IFrameState;
-    };
+    preReset: { frameState: IFrameState }
     /** Dispatched after rendering the scene */
-    postRender: {
-        frameState: IFrameState;
-    };
+    postRender: { frameState: IFrameState }
 }
 
 /**
@@ -147,20 +116,20 @@ declare interface IMapSceneEvent {
  */
 declare interface IMapSceneOptions {
     /** Existing Three.js Scene instance (optional) */
-    scene: null | Scene;
+    scene: null | Scene
     /** Existing Three.js PerspectiveCamera instance (optional) */
-    camera: null | PerspectiveCamera;
+    camera: null | PerspectiveCamera
     /** Existing Three.js WebGLRenderer instance (optional) */
-    renderer: null | WebGLRenderer;
+    renderer: null | WebGLRenderer
     /** Custom render loop function (optional) */
-    renderLoop: null | ((mapScene: MapScene) => void);
+    renderLoop: null | ((mapScene: MapScene) => void)
     /**
      * Whether to preserve the drawing buffer.
      * When enabled, the canvas content will be retained after rendering,
      * which is useful for screenshots or readPixels operations.
      * Note: Enabling this may have a performance impact.
      */
-    preserveDrawingBuffer: boolean;
+    preserveDrawingBuffer: boolean
     /**
      * Whether to enable post-processing rendering.
      * When enabled, Three.js content will be rendered through
@@ -168,7 +137,7 @@ declare interface IMapSceneOptions {
      * When disabled, Three.js renders directly into the shared MapLibre canvas
      * for maximum performance and stability.
      */
-    enablePostProcessing: boolean;
+    enablePostProcessing: boolean
 }
 
 /**
@@ -176,13 +145,14 @@ declare interface IMapSceneOptions {
  */
 declare interface IObject3D {
     /** Optional delegate object */
-    delegate: Object3D;
+    delegate: Object3D
     /** Optional size vector */
-    size?: Vector3;
+    size?: Vector3
 }
 
-declare type Listener = (a: any) => any;
+declare type Listener = (a: any) => any
 
+/** Manages Three.js rendering on the map canvas and its shared WebGL context. */
 export declare class MapScene {
     _map: IMap;
     _options: IMapSceneOptions;
@@ -212,52 +182,25 @@ export declare class MapScene {
     _onMapRender(): void;
     _onResize(): void;
     render(): this;
-    /**
-     * @param light
-     * @returns {MapScene}
-     */
+    /** Attach a light or its delegate to the scene lighting group. */
     addLight(light: ILight): this;
-    /**
-     * @param light
-     * @returns {MapScene}
-     */
+    /** Detach a light from the lighting group. */
     removeLight(light: ILight): this;
-    /**
-     * @param object
-     * @returns {MapScene}
-     */
+    /** Add an object outside the map-relative world transform. */
     addSceneObject(object: Object3D): this;
-    /**
-     * @param object
-     * @returns {MapScene}
-     */
+    /** Detach a direct child of the scene without disposing its resources. */
     removeSceneObject(object: Object3D): this;
-    /**
-     * @param object
-     * @returns {MapScene}
-     */
+    /** Attach an object to the group that follows map movement and zoom. */
     addObject(object: IObject3D | Object3D): this;
-    /**
-     * @param object
-     * @returns {MapScene}
-     */
+    /** Detach a map object and dispose geometry and materials in its subtree. */
     removeObject(object: IObject3D | Object3D): this;
-    /**
-     *
-     * @returns {{position: *[], heading: *, pitch}}
-     */
+    /** Estimate the viewing height in meters above the map center. */
     getViewPosition(): {
         position: number[];
         heading: number;
         pitch: number;
     };
-    /**
-     *
-     * @param target
-     * @param completed
-     * @param duration
-     * @returns {MapScene}
-     */
+    /** Fit the map to an object using its size or its computed bounding box. */
     flyTo(target: {
         position: {
             x: number;
@@ -267,12 +210,7 @@ export declare class MapScene {
         size?: any;
         delegate?: any;
     }, duration?: number, completed?: () => void): this;
-    /**
-     *
-     * @param target
-     * @param completed
-     * @returns {MapScene}
-     */
+    /** Request a zero-duration flight to the target object. */
     zoomTo(target: {
         position: {
             x: number;
@@ -282,76 +220,32 @@ export declare class MapScene {
         size?: any;
         delegate?: any;
     }, completed?: () => void): this;
-    /**
-     *
-     * @returns {MapScene}
-     */
+    /** Convert height in meters to zoom and animate for the given duration in seconds. */
     flyToPosition(position: number[], hpr?: number[], completed?: () => void, duration?: number): this;
-    /**
-     *
-     * @returns {MapScene}
-     */
+    /** Move to a geographic position without animation. */
     zoomToPosition(position: any, hpr?: number[], completed?: () => void): this;
-    /**
-     *
-     * @param type
-     * @param callback
-     * @returns {MapScene}
-     */
+    /** Subscribe to a render lifecycle event. */
     on(type: string, callback: (event: {
         frameState: IFrameState;
     }) => void): this;
-    /**
-     *
-     * @param type
-     * @param callback
-     * @returns {MapScene}
-     */
+    /** Remove a previously registered render listener. */
     off(type: string, callback: () => void): this;
-    /**
-     *
-     * @param beforeId
-     * @returns {MapScene}
-     */
+    /** Move the custom layer before another style layer or to the top. */
     layerBeforeTo(beforeId?: String): this;
-    /**
-     * @param pass
-     * @returns {MapScene}
-     */
+    /** Insert a post-processing pass before the final output pass. */
     addPass(pass: Pass): this;
-    /**
-     *
-     * @param pass
-     * @returns {MapScene}
-     */
+    /** Detach a post-processing pass without disposing it. */
     removePass(pass: Pass): this;
 }
 
 export declare class SceneTransform {
-    /**
-     *
-     * @returns {number}
-     */
+    /** Return the equatorial scale in plugin world units per meter. */
     static projectedMercatorUnitsPerMeter(): number;
-    /**
-     *
-     * @param lat
-     * @returns {number}
-     */
+    /** Account for Mercator scale distortion at the given latitude in degrees. */
     static projectedUnitsPerMeter(lat: number): number;
-    /**
-     *
-     * @param lng
-     * @param lat
-     * @param alt
-     * @returns {Vector3}
-     */
+    /** Convert longitude, latitude and optional altitude in meters to plugin coordinates. */
     static lngLatToVector3(lng: number | number[], lat?: number, alt?: number): Vector3;
-    /**
-     *
-     * @param v
-     * @returns {number[]}
-     */
+    /** Recover longitude, latitude and altitude in meters from plugin coordinates. */
     static vector3ToLngLat(v: {
         x: number;
         y: number;
@@ -361,22 +255,20 @@ export declare class SceneTransform {
 
 declare interface ShadowOptions {
     /** Blur radius for shadow edges */
-    radius: number;
+    radius: number
     /** Width and height of the shadow map */
-    mapSize: [number, number];
+    mapSize: [number, number]
     /** Top and right boundaries of the shadow camera frustum */
-    topRight: number;
+    topRight: number
     /** Bottom and left boundaries of the shadow camera frustum */
-    bottomLeft: number;
+    bottomLeft: number
     /** Near clipping plane of the shadow camera */
-    near: number;
+    near: number
     /** Far clipping plane of the shadow camera */
-    far: number;
+    far: number
 }
 
-/**
- *
- */
+/** Combines directional sunlight and ambient sky lighting for the map center. */
 export declare class Sun {
     _delegate: Group;
     _sunLight: DirectionalLight;
@@ -390,16 +282,9 @@ export declare class Sun {
     get currentTime(): string | number | Date;
     get sunLight(): DirectionalLight;
     get hemiLight(): HemisphereLight;
-    /**
-     *
-     * @param shadow
-     * @returns {Sun}
-     */
+    /** Configure the directional light shadow map and camera bounds. */
     setShadow(shadow?: Partial<ShadowOptions>): Sun;
-    /**
-     *
-     * @param frameState
-     */
+    /** Update light direction and intensity for the current date and map center. */
     update(frameState: IFrameState): void;
 }
 

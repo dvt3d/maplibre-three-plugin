@@ -12,7 +12,15 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
 import { Pass } from 'three/addons/postprocessing/Pass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import type { Light, Object3D } from 'three'
+import type { Object3D } from 'three'
+import type {
+  IMap,
+  IMapSceneOptions,
+  IMapSceneEvent,
+  IFrameState,
+  ILight,
+  IObject3D,
+} from '../../types'
 import ThreeLayer from '../layer/ThreeLayer'
 import { WORLD_SIZE } from '../constants'
 import Util from '../utils/Util'
@@ -31,108 +39,7 @@ const DEF_OPTS = {
 
 const DEF_LAYER_ID = 'map_scene_layer'
 
-type Listener = (a: any) => any
-
-export interface IMap {
-  on(type: string, listener: Listener): any
-  off(type: string, listener: Listener): any
-  getCanvas(): HTMLCanvasElement
-  getLayer(id: string): any
-  addLayer(options: any): any
-  getCenter(): { lng: number; lat: number }
-  getZoom(): number
-  getMaxZoom(): number
-  getPitch(): number
-  getBearing(): number
-  getPadding(): { top: number; bottom: number; left: number; right: number }
-  getVerticalFieldOfView?(): number
-  getCenterElevation?(): number
-  once(type: string, completed: any): void
-  flyTo(param: {
-    center: any[]
-    zoom: number
-    bearing: number
-    pitch: number
-    duration: number
-  }): void
-  moveLayer(id: String, beforeId?: String): void
-}
-
-/**
- * Configuration options for initializing a MapScene
- */
-interface IMapSceneOptions {
-  /** Existing Three.js Scene instance (optional) */
-  scene: null | Scene
-  /** Existing Three.js PerspectiveCamera instance (optional) */
-  camera: null | PerspectiveCamera
-  /** Existing Three.js WebGLRenderer instance (optional) */
-  renderer: null | WebGLRenderer
-  /** Custom render loop function (optional) */
-  renderLoop: null | ((mapScene: MapScene) => void)
-  /**
-   * Whether to preserve the drawing buffer.
-   * When enabled, the canvas content will be retained after rendering,
-   * which is useful for screenshots or readPixels operations.
-   * Note: Enabling this may have a performance impact.
-   */
-  preserveDrawingBuffer: boolean
-  /**
-   * Whether to enable post-processing rendering.
-   * When enabled, Three.js content will be rendered through
-   * an offscreen render target before being composited onto the map.
-   * When disabled, Three.js renders directly into the shared MapLibre canvas
-   * for maximum performance and stability.
-   */
-  enablePostProcessing: boolean
-}
-
-/**
- * Event types and their payloads for MapScene events
- */
-interface IMapSceneEvent {
-  /** Dispatched after resetting the renderer state */
-  postReset: { frameState: IFrameState }
-  /** Dispatched before rendering the scene */
-  preRender: { frameState: IFrameState }
-  /** Dispatched before resetting the renderer state */
-  preReset: { frameState: IFrameState }
-  /** Dispatched after rendering the scene */
-  postRender: { frameState: IFrameState }
-}
-
-/**
- * Frame state information passed to event listeners
- */
-export interface IFrameState {
-  /** Current map center coordinates */
-  center: { lng: number; lat: number }
-  /** Three.js Scene instance */
-  scene: Scene
-  /** Three.js PerspectiveCamera instance */
-  camera: PerspectiveCamera
-  /** Three.js WebGLRenderer instance */
-  renderer: WebGLRenderer
-}
-
-/**
- * Extended Three.js Light interface with optional delegate
- */
-interface ILight extends Light {
-  /** Optional delegate light source */
-  delegate?: Light
-}
-
-/**
- * Extended Three.js Object3D interface with optional delegate and size
- */
-interface IObject3D {
-  /** Optional delegate object */
-  delegate: Object3D
-  /** Optional size vector */
-  size?: Vector3
-}
-
+/** Manages Three.js rendering on the map canvas and its shared WebGL context. */
 export class MapScene {
   _map: IMap
   _options: IMapSceneOptions
@@ -182,12 +89,12 @@ export class MapScene {
     this._renderer.setSize(this._canvas.clientWidth, this._canvas.clientHeight)
     this._renderer.autoClear = false
 
-    // init the lights container
+    // Keep lights independent of the map zoom and translation.
     this._lights = new Group()
     this._lights.name = 'lights'
     this._scene.add(this._lights)
 
-    // init the world container
+    // CameraSync writes the world matrix directly on each map update.
     this._world = new Group()
     this._world.name = 'world'
     this._world.userData = {
@@ -198,7 +105,7 @@ export class MapScene {
     this._world.matrixAutoUpdate = false
     this._scene.add(this._world)
     if (this._options.enablePostProcessing) {
-      //init the composer
+      // Composite the transparent offscreen scene over the map.
       this._composer = new EffectComposer(this._renderer)
       this._composer.setSize(
         this._canvas.clientWidth,
@@ -268,6 +175,7 @@ export class MapScene {
     return this._outputPass
   }
 
+  // A style replacement can remove the custom layer while the scene stays alive.
   _onMapRender() {
     if (!this._map.getLayer(DEF_LAYER_ID)) {
       this._map.addLayer(new ThreeLayer(DEF_LAYER_ID, this))
@@ -279,7 +187,6 @@ export class MapScene {
     const height = this._canvas.clientHeight
     this._renderer.setPixelRatio(window.devicePixelRatio)
     this._renderer.setSize(width, height, false)
-    // Composer
     if (this._composer) {
       this._composer.setSize(width, height)
     }
@@ -299,6 +206,7 @@ export class MapScene {
         type: 'preReset',
         frameState,
       })
+      // MapLibre may have changed WebGL state since the previous Three.js draw.
       this.renderer.resetState()
       this._event.dispatchEvent({
         type: 'postReset',
@@ -321,56 +229,38 @@ export class MapScene {
     return this
   }
 
-  /**
-   * @param light
-   * @returns {MapScene}
-   */
+  /** Attach a light or its delegate to the scene lighting group. */
   addLight(light: ILight): this {
     this._lights.add(light.delegate || light)
     return this
   }
 
-  /**
-   * @param light
-   * @returns {MapScene}
-   */
+  /** Detach a light from the lighting group. */
   removeLight(light: ILight): this {
     this._lights.remove(light.delegate || light)
     return this
   }
 
-  /**
-   * @param object
-   * @returns {MapScene}
-   */
+  /** Add an object outside the map-relative world transform. */
   addSceneObject(object: Object3D): this {
     this._scene.add(object)
     return this
   }
 
-  /**
-   * @param object
-   * @returns {MapScene}
-   */
+  /** Detach a direct child of the scene without disposing its resources. */
   removeSceneObject(object: Object3D): this {
     this._scene.remove(object)
     return this
   }
 
-  /**
-   * @param object
-   * @returns {MapScene}
-   */
+  /** Attach an object to the group that follows map movement and zoom. */
   addObject(object: IObject3D | Object3D): this {
     const obj = 'delegate' in object ? object.delegate : object
     this._world.add(obj)
     return this
   }
 
-  /**
-   * @param object
-   * @returns {MapScene}
-   */
+  /** Detach a map object and dispose geometry and materials in its subtree. */
   removeObject(object: IObject3D | Object3D): this {
     const obj = 'delegate' in object ? object.delegate : object
     this._world.remove(obj)
@@ -394,10 +284,7 @@ export class MapScene {
     return this
   }
 
-  /**
-   *
-   * @returns {{position: *[], heading: *, pitch}}
-   */
+  /** Estimate the viewing height in meters above the map center. */
   getViewPosition(): { position: number[]; heading: number; pitch: number } {
     const transform = Util.getCameraState(this._map)
     const center = transform.center
@@ -417,13 +304,7 @@ export class MapScene {
     }
   }
 
-  /**
-   *
-   * @param target
-   * @param completed
-   * @param duration
-   * @returns {MapScene}
-   */
+  /** Fit the map to an object using its size or its computed bounding box. */
   flyTo(
     target: {
       position: { x: number; y: number; z: number }
@@ -457,12 +338,7 @@ export class MapScene {
     return this
   }
 
-  /**
-   *
-   * @param target
-   * @param completed
-   * @returns {MapScene}
-   */
+  /** Request a zero-duration flight to the target object. */
   zoomTo(
     target: {
       position: { x: number; y: number; z: number }
@@ -474,10 +350,7 @@ export class MapScene {
     return this.flyTo(target, 0, completed)
   }
 
-  /**
-   *
-   * @returns {MapScene}
-   */
+  /** Convert height in meters to zoom and animate for the given duration in seconds. */
   flyToPosition(
     position: number[],
     hpr: number[] = [0, 0, 0],
@@ -502,20 +375,12 @@ export class MapScene {
     return this
   }
 
-  /**
-   *
-   * @returns {MapScene}
-   */
+  /** Move to a geographic position without animation. */
   zoomToPosition(position: any, hpr = [0, 0, 0], completed?: () => void): this {
     return this.flyToPosition(position, hpr, completed, 0)
   }
 
-  /**
-   *
-   * @param type
-   * @param callback
-   * @returns {MapScene}
-   */
+  /** Subscribe to a render lifecycle event. */
   on(
     type: string,
     callback: (event: { frameState: IFrameState }) => void
@@ -525,32 +390,20 @@ export class MapScene {
     return this
   }
 
-  /**
-   *
-   * @param type
-   * @param callback
-   * @returns {MapScene}
-   */
+  /** Remove a previously registered render listener. */
   off(type: string, callback: () => void): this {
     // @ts-ignore
     this._event.removeEventListener(type, callback)
     return this
   }
 
-  /**
-   *
-   * @param beforeId
-   * @returns {MapScene}
-   */
+  /** Move the custom layer before another style layer or to the top. */
   layerBeforeTo(beforeId?: String): this {
     this._map.moveLayer(DEF_LAYER_ID, beforeId)
     return this
   }
 
-  /**
-   * @param pass
-   * @returns {MapScene}
-   */
+  /** Insert a post-processing pass before the final output pass. */
   addPass(pass: Pass): this {
     if (!this._options.enablePostProcessing) {
       console.warn('[MapScene] PostProcessing is disabled.')
@@ -577,11 +430,7 @@ export class MapScene {
     return this
   }
 
-  /**
-   *
-   * @param pass
-   * @returns {MapScene}
-   */
+  /** Detach a post-processing pass without disposing it. */
   removePass(pass: Pass): this {
     if (!this._options.enablePostProcessing) {
       console.warn('[MapScene] PostProcessing is disabled.')

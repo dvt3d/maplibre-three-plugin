@@ -12,8 +12,6 @@ class HeatMapMaterial extends ShaderMaterial {
       fragmentShader: heat_map_fs,
       uniforms: {
         heatMap: { value: options.colorTexture },
-        greyMap: { value: options.grayTexture },
-        heightFactor: { value: options.heightFactor },
         u_color: { value: options.color || new Color().setStyle('#ffffff') },
         u_opacity: { value: options.opacity ?? 1.0 },
       },
