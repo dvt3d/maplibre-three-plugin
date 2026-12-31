@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"
+  />
+  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+  <title>Model Placement on MapLibre Terrain</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/maplibre-gl/dist/maplibre-gl.min.css"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./index.css" />
+</head>
+<body>
+<div id="map-container" class="map-container"></div>
+<output class="info-box">Loading terrain and model…</output>
+<script type="importmap">
+  {
+    "imports": {
+      "maplibre-gl": "https://cdn.jsdelivr.net/npm/maplibre-gl/+esm",
+      "three": "https://cdn.jsdelivr.net/npm/three/+esm",
+      "three/examples/": "https://cdn.jsdelivr.net/npm/three/examples/",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three/examples/jsm/",
+      "3d-tiles-renderer": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer/+esm",
+      "3d-tiles-renderer/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer/build/index.plugins.js",
+      "@sparkjsdev/spark": "https://sparkjs.dev/releases/spark/2.1.0/spark.module.js",
+      "@dvt3d/maplibre-three-plugin": "../dist/index.js"
+    }
+  }
+</script>
+<script src="map.js" type="module"></script>
+<script src="model-terrain.js" type="module"></script>
+</body>
+</html>

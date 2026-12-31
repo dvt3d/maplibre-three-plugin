@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
     <meta charset="UTF-8"/>
     <meta
@@ -58,7 +58,7 @@
     })
 
 
-    // 加载 3D Tiles
+    // Load 3D Tiles
     async function loadTileset() {
 
         const tileset = await Cesium.Cesium3DTileset.fromUrl(
@@ -98,7 +98,7 @@
     loadTileset()
         .catch(error => {
             console.error(
-                '3D Tiles 加载失败:',
+                'Failed to load 3D Tiles',
                 error
             )
         })

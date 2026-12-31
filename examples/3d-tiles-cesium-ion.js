@@ -1,10 +1,11 @@
 import * as THREE from 'three'
 import * as MTP from '@dvt3d/maplibre-three-plugin'
-import config from './config/index.js'
+import { fetchCesiumToken } from './config/index.js'
 import { ModelLoader, Tileset } from './src/index.js'
 
 const map = window.map
 
+const apiToken = await fetchCesiumToken()
 const mapScene = new MTP.MapScene(map)
 
 mapScene.addLight(new THREE.AmbientLight())
@@ -21,9 +22,7 @@ ModelLoader.setKtx2loader({
 let tileset = new Tileset(40866, {
   dracoLoader: ModelLoader.getDracoLoader(),
   ktxLoader: ModelLoader.getKtx2loader(),
-  cesiumIon: {
-    apiToken: config.cesium_key,
-  },
+  cesiumIon: { apiToken },
 })
 
 tileset.autoDisableRendererCulling = true
@@ -39,3 +38,6 @@ mapScene
   .on('postRender', () => {
     map.triggerRepaint()
   })
+
+// The map may already be idle after the token request.
+map.triggerRepaint()

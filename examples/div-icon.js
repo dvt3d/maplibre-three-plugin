@@ -41,7 +41,7 @@ let divIcon = undefined
 positions.forEach((position) => {
   divIcon = new DivIcon(
     MTP.SceneTransform.lngLatToVector3(position[0], position[1]),
-    '数维空间科技'
+    'DVT3D'
   )
   mapScene.addObject(divIcon)
 })

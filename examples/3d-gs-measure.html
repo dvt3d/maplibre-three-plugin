@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta
+    name="viewport"
+    content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0"
+  />
+  <meta http-equiv="X-UA-Compatible" content="ie=edge" />
+  <title>3DGS Measurements</title>
+  <link
+    href="https://cdn.jsdelivr.net/npm/maplibre-gl/dist/maplibre-gl.min.css"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./index.css" />
+  <style>
+    .btn-box { left: clamp(12px, 5vw, 80px); max-width: 90vw; }
+    .btn-box ul { gap: 5px; }
+    .btn-box button { padding: 0 7px; }
+    .btn-box .info-box { box-sizing: border-box; max-width: 100%; }
+    .btn-box output { font-weight: 600; }
+    #finish { border-color: #8bd5aa; }
+    #hint { color: #e0edfa; }
+    @media (max-width: 1180px) {
+      .btn-box ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .btn-box button { width: 100%; padding: 0 3px; font-size: 12px; }
+    }
+    @media (max-width: 590px) {
+      .btn-box ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+<div id="map-container" class="map-container"></div>
+<div class="btn-box">
+  <ul aria-label="Measurement tools">
+    <li><button id="finish" disabled>Finish</button></li>
+    <li><button id="undo" disabled>Undo</button></li>
+    <li><button id="clear" disabled>Clear</button></li>
+  </ul>
+  <div class="info-box">
+    <output></output>
+    <span id="hint">Loading 3DGS model…</span>
+  </div>
+</div>
+<script type="importmap">
+  {
+    "imports": {
+      "maplibre-gl": "https://cdn.jsdelivr.net/npm/maplibre-gl/+esm",
+      "three": "https://cdn.jsdelivr.net/npm/three/+esm",
+      "three/examples/": "https://cdn.jsdelivr.net/npm/three/examples/",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three/examples/jsm/",
+      "3d-tiles-renderer": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer/+esm",
+      "3d-tiles-renderer/plugins": "https://cdn.jsdelivr.net/npm/3d-tiles-renderer/build/index.plugins.js",
+      "@sparkjsdev/spark": "https://sparkjs.dev/releases/spark/2.1.0/spark.module.js",
+      "@dvt3d/maplibre-three-plugin": "../dist/index.js"
+    }
+  }
+</script>
+<script src="map.js" type="module"></script>
+<script src="3d-gs-measure.js" type="module"></script>
+</body>
+</html>

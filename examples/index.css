@@ -1,0 +1,91 @@
+* {
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+.map-container {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.btn-box,
+.info-box {
+  position: fixed;
+  top: 20px;
+  left: 80px;
+  z-index: 1;
+  max-width: calc(100vw - 32px);
+  color: white;
+  font: 13px/1.5 system-ui, 'Microsoft YaHei', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.btn-box ul,
+.info-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgb(0 0 0 / 62%);
+  backdrop-filter: blur(8px);
+  list-style: none;
+}
+
+.btn-box button {
+  height: 30px;
+  min-width: 52px;
+  padding: 0 9px;
+  border: 1px solid #ffffff80;
+  border-radius: 4px;
+  background: rgb(32 160 255 / 20%);
+  color: white;
+  cursor: pointer;
+  font: inherit;
+}
+
+.btn-box button:hover:enabled {
+  background: rgb(32 160 255 / 48%);
+}
+
+.btn-box button[aria-pressed='true'] {
+  background: #0874c9;
+  border-color: #72c8ff;
+}
+
+.btn-box button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.info-box {
+  padding: 7px 12px;
+  border-radius: 7px;
+  pointer-events: none;
+}
+
+.btn-box .info-box {
+  position: static;
+  width: fit-content;
+  margin-top: 6px;
+}
+
+.info-box :empty {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  .btn-box,
+  .info-box {
+    left: 12px;
+    top: 12px;
+  }
+
+  .btn-box button {
+    min-width: 42px;
+    padding: 0 5px;
+  }
+}
